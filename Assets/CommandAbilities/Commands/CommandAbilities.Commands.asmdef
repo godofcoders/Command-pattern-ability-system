@@ -1,0 +1,16 @@
+{
+    "name": "CommandAbilities.Commands",
+    "rootNamespace": "",
+    "references": [
+        "GUID:bb0a640a2e7b64d6d8b474834e880a7b"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
