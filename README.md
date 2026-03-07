@@ -1,54 +1,305 @@
 # ⚡ 2D Command Pattern Ability System (Unity)
 
-A highly optimized, AAA-standard ability system for 2D Unity games. This project demonstrates how to decouple player input from ability execution using the **Command Pattern**, ensuring scalable, maintainable, and memory-efficient gameplay architecture.
+![Unity](https://img.shields.io/badge/Unity-2021%2B-black)
+![Pattern](https://img.shields.io/badge/Pattern-Command%20Pattern-blue)
+![Architecture](https://img.shields.io/badge/Architecture-Clean%20Architecture-green)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-## 🚀 Overview
-In typical beginner projects, abilities are hardcoded directly into player scripts (e.g., `if (Input.GetKeyDown) CastSpell();`), leading to bloated "God Classes" and tightly coupled code. 
+A **highly optimized ability system architecture for 2D Unity games** demonstrating how to decouple player input from gameplay logic using the **Command Pattern**.
 
-This architecture solves that by treating every ability as an independent **Command** object. Inputs merely send requests to an `AbilityQueue`, which processes them using a shared `AbilityContext`. This is the exact foundational architecture used for Input Buffering, Replay Systems, and Rollback Netcode in modern 2D games.
+This system provides a scalable way to implement abilities such as:
 
-## 🧠 Design Patterns & Principles
+* Dash
+* Heal
+* Attacks
+* Skills
+* Special moves
 
-* **The Command Pattern:** Abilities (`DashCommand`, `HealCommand`) encapsulate requests as objects, completely separating the *what* from the *how*.
-* **The Flyweight Pattern (Zero-Allocation):** Commands are instantiated exactly once at startup and cached. Since they rely on an injected `AbilityContext` struct for dynamic data, they act statelessly, resulting in **zero Garbage Collection (GC) spikes** during gameplay.
-* **Clean Architecture:** The core logic is written in pure C# and has absolutely zero dependency on Unity's `MonoBehaviour` lifecycle, making the abilities highly testable.
-* **Undo/Redo Support:** The system includes a built-in history stack, allowing executed logic to be reversed (ideal for turn-based or tactical 2D games).
+while maintaining **clean architecture, low coupling, and zero runtime allocations**.
 
-## 🏗️ Architecture Diagram
+---
+
+# 🚀 Overview
+
+In many beginner Unity projects, abilities are implemented directly inside player scripts:
+
+```csharp
+if (Input.GetKeyDown(KeyCode.Q))
+{
+    CastHeal();
+}
+```
+
+This leads to:
+
+* Bloated player scripts
+* Hardcoded ability logic
+* Tight coupling between input and gameplay systems
+
+This project solves the problem using the **Command Pattern**.
+
+Each ability is represented as an independent **Command object**, while input simply **requests execution** through an `AbilityQueue`.
+
+This architecture is the foundation for advanced systems such as:
+
+* Input buffering
+* Replay systems
+* Rollback netcode
+* Turn-based command history
+
+---
+
+# 🧠 Design Patterns Used
+
+## Command Pattern
+
+Abilities encapsulate gameplay actions as objects.
+
+Example commands:
+
+* `DashCommand`
+* `HealCommand`
+
+Input does not execute gameplay logic directly.
+
+Instead:
+
+```
+Input → AbilityController → AbilityQueue → Command.Execute()
+```
+
+Benefits:
+
+* Decoupled input and gameplay logic
+* Easier ability expansion
+* Flexible command handling
+
+---
+
+## Flyweight Pattern (Zero Allocation)
+
+Commands are instantiated **once at startup** and cached.
+
+Dynamic data is passed using a lightweight struct:
+
+```
+AbilityContext
+```
+
+Commands therefore remain **stateless**, allowing them to be reused without creating new objects.
+
+Benefits:
+
+* No garbage collection spikes
+* Improved performance stability
+* Ideal for fast-paced gameplay
+
+---
+
+## Clean Architecture
+
+Gameplay logic exists outside Unity’s MonoBehaviour lifecycle.
+
+Layer separation:
+
+```
+Unity Layer  →  Input & Controllers
+Core Layer   →  Ability Queue + Context
+Commands     →  Gameplay logic
+```
+
+Benefits:
+
+* Testable outside Unity
+* Reusable gameplay logic
+* Clear dependency boundaries
+
+---
+
+## Undo / Replay Support
+
+Executed commands are stored in a **history stack**.
+
+This enables features such as:
+
+* Undo systems
+* Replay systems
+* Turn-based gameplay
+* Debug replay tools
+
+---
+
+# 🏗️ Architecture Diagram
 
 ```mermaid
 graph TD
-    %% Subgraphs with strict ID and string labels
-    subgraph UnityLayer ["Unity Layer"]
-        AC["AbilityController.cs<br>(MonoBehaviour)"]
-    end
 
-    subgraph CoreLayer ["Core Layer (Pure C#)"]
-        AQ["AbilityQueue.cs<br>(Invoker)"]
-        Ctx["AbilityContext<br>(Data Struct)"]
-        IC["IAbilityCommand<br>(Interface)"]
-    end
+subgraph UnityLayer ["Unity Layer"]
+AC["AbilityController (MonoBehaviour)"]
+end
 
-    subgraph CommandsLayer ["Commands Layer (Pure C#)"]
-        DC["DashCommand.cs<br>(2D Physics)"]
-        HC["HealCommand.cs<br>(Pure Logic)"]
-    end
+subgraph CoreLayer ["Core Layer (Pure C#)"]
+AQ["AbilityQueue (Invoker)"]
+CTX["AbilityContext (Data Struct)"]
+IC["IAbilityCommand (Interface)"]
+end
 
-    %% Execution Flow
-    PlayerInput["Player Input"] -->|"Left Shift / Q"| AC
-    AC -->|"Enqueues Cached Command"| AQ
-    AQ -->|"Executes with Context"| IC
-    
-    DC -.->|"Implements"| IC
-    HC -.->|"Implements"| IC
-    
-    IC -.->|"Reads Data From"| Ctx
+subgraph CommandsLayer ["Commands Layer (Pure C#)"]
+DC["DashCommand"]
+HC["HealCommand"]
+end
 
-    %% Styling
-    classDef unity fill:#4b5363,stroke:#fff,stroke-width:2px,color:#fff
-    classDef core fill:#2374ab,stroke:#fff,stroke-width:2px,color:#fff
-    classDef cmd fill:#4caf50,stroke:#fff,stroke-width:2px,color:#fff
+Input["Player Input"] --> AC
+AC -->|Enqueue Command| AQ
+AQ -->|Execute| IC
 
-    class AC unity
-    class AQ,Ctx,IC core
-    class DC,HC cmd
+DC -->|Implements| IC
+HC -->|Implements| IC
+
+IC -->|Uses| CTX
+```
+
+---
+
+# 🔄 Execution Flow
+
+### 1️⃣ Player Input
+
+The player presses an input key.
+
+Example:
+
+```
+Left Shift → Dash
+Q → Heal
+```
+
+---
+
+### 2️⃣ Ability Controller
+
+The `AbilityController` detects the input and **enqueues a command**.
+
+Example:
+
+```csharp
+abilityQueue.Enqueue(dashCommand);
+```
+
+---
+
+### 3️⃣ Ability Queue
+
+The queue processes commands in order and executes them.
+
+```
+AbilityQueue → Execute(command, context)
+```
+
+---
+
+### 4️⃣ Command Execution
+
+Each command performs its gameplay logic using the shared context.
+
+Example commands:
+
+* `DashCommand`
+* `HealCommand`
+
+---
+
+### 5️⃣ Gameplay Effect
+
+Commands interact with gameplay systems through the context.
+
+Examples:
+
+* Apply movement impulse
+* Restore health
+* Trigger animations
+
+---
+
+# 📂 Example Project Structure
+
+```
+Assets/
+
+Core/
+  IAbilityCommand.cs
+  AbilityQueue.cs
+  AbilityContext.cs
+
+Commands/
+  DashCommand.cs
+  HealCommand.cs
+
+Unity/
+  AbilityController.cs
+```
+
+---
+
+# ⚡ Performance Considerations
+
+This system is designed for **runtime stability and minimal allocations**.
+
+### Cached Command Instances
+
+Commands are created once during initialization.
+
+```
+DashCommand dashCommand = new DashCommand();
+```
+
+---
+
+### Context Struct
+
+Runtime data is passed using a lightweight struct.
+
+```
+AbilityContext
+```
+
+This prevents unnecessary heap allocations.
+
+---
+
+### No Runtime Instantiation
+
+Abilities execute without:
+
+* New object creation
+* String lookups
+* Dynamic component searching
+
+---
+
+# 🎯 Ideal Use Cases
+
+This system works particularly well for:
+
+* Action games
+* Platformers
+* Ability-based combat systems
+* Fighting games
+* Turn-based command systems
+* Replay systems
+
+---
+
+# 📌 Requirements
+
+* **Unity 2021+**
+* C# 9+
+* Assembly Definition support (recommended)
+
+---
+
+# 📄 License
+
+MIT License.
+
+---
